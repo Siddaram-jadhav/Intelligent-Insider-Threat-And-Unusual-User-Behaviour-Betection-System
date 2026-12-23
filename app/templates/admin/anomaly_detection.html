@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Machine Learning Anomaly Detection - Intelligent Insider Threat Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-cpu-fill text-info me-2"></i>Isolation Forest Anomaly Detection Engine</h4>
+            <p class="text-secondary small mb-0">Unsupervised statistical outlier isolation across multidimensional user behavioral vectors.</p>
+        </div>
+        <form method="POST" action="{{ url_for('admin.retrain_model') }}">
+            <button type="submit" class="btn btn-sm btn-soc-primary">
+                <i class="bi bi-arrow-repeat me-1"></i> Retrain Isolation Forest Model
+            </button>
+        </form>
+    </div>
+
+    <!-- Model Status Telemetry Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-info"><i class="bi bi-check-circle"></i></div>
+                <div class="stat-label">Model Architecture</div>
+                <div class="stat-value text-white fs-4">Isolation Forest</div>
+                <div class="stat-subtitle">Scikit-Learn Ensemble</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-warning"><i class="bi bi-sliders"></i></div>
+                <div class="stat-label">Contamination Rate</div>
+                <div class="stat-value text-warning fs-4">0.08 (8%)</div>
+                <div class="stat-subtitle">Expected Outlier Ratio</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-danger"><i class="bi bi-exclamation-octagon"></i></div>
+                <div class="stat-label">Anomalies Detected</div>
+                <div class="stat-value text-danger">{{ total_anomalies }}</div>
+                <div class="stat-subtitle">Total Outliers Isolated</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-success"><i class="bi bi-speedometer"></i></div>
+                <div class="stat-label">Evaluated Events</div>
+                <div class="stat-value text-success">{{ total_evaluated }}</div>
+                <div class="stat-subtitle">Total Pipeline Inferences</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature Extraction Definition Card -->
+    <div class="soc-card p-3 mb-4">
+        <h6 class="text-white mb-2"><i class="bi bi-layers-fill text-info me-2"></i>10 Dimensional Feature Vector Extracted Per Activity</h6>
+        <div class="row g-2">
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">1. login_hour (0-23)</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">2. day_of_week (0-6)</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">3. login_attempts</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">4. failed_login_count</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">5. files_accessed</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">6. downloads_count</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">7. unauthorized_count</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">8. time_between_activities</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">9. activity_frequency</span></div>
+            <div class="col-md-3 col-sm-6"><span class="badge bg-dark border border-secondary p-2 w-100 text-start text-info">10. deviation_from_normal</span></div>
+        </div>
+    </div>
+
+    <!-- Latest Anomalies Table -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-cpu text-danger"></i>Latest Isolated Anomalies</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Activity Type</th>
+                            <th>Resource</th>
+                            <th>Anomaly Degree</th>
+                            <th>Raw Decision Score</th>
+                            <th>Model</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for anom in recent_anomalies %}
+                        <tr>
+                            <td class="text-secondary small">{{ anom.detected_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td class="fw-bold text-white">
+                                <a href="{{ url_for('admin.user_detail', user_id=anom.user_id) }}" class="text-info text-decoration-none">
+                                    {{ anom.user.username }}
+                                </a>
+                            </td>
+                            <td><span class="badge bg-dark border border-secondary">{{ anom.activity.activity_type }}</span></td>
+                            <td class="text-secondary small">{{ anom.activity.resource_name or '-' }}</td>
+                            <td>
+                                <span class="badge bg-danger">{{ (anom.anomaly_score * 100)|round(1) }}% Outlier</span>
+                            </td>
+                            <td class="font-monospace text-secondary small">{{ anom.raw_decision_score|round(4) }}</td>
+                            <td class="text-secondary small">{{ anom.ml_model }}</td>
+                            <td>
+                                <a href="{{ url_for('activities.detail', activity_id=anom.activity_id) }}" class="btn btn-sm btn-outline-info">
+                                    Forensic Details
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-secondary py-4">No anomalies isolated yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

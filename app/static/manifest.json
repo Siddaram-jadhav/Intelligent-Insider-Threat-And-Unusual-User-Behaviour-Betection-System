@@ -1,0 +1,25 @@
+{
+  "name": "Intelligent Insider Threat and Unusual User Behaviour Detection System",
+  "short_name": "Insider Threat",
+  "description": "Administrator mobile and web Security Operations Center for real-time insider threat monitoring.",
+  "start_url": "/admin/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0f1d",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/static/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

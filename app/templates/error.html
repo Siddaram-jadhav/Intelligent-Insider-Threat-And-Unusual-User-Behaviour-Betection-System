@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ error_code }} - {{ error_title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center pt-5">
+    <div class="col-md-6 text-center">
+        <div class="soc-card p-5">
+            <div class="display-1 fw-bold text-danger mb-3">{{ error_code }}</div>
+            <h4 class="text-white mb-3">{{ error_title }}</h4>
+            <p class="text-secondary mb-4">{{ error_message }}</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="javascript:history.back()" class="btn btn-soc-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Go Back
+                </a>
+                <a href="{% if session.get('role') == 'admin' %}{{ url_for('admin.dashboard') }}{% else %}{{ url_for('user.dashboard') }}{% endif %}" class="btn btn-soc-primary">
+                    <i class="bi bi-house me-1"></i> Dashboard
+                </a>
+                {% if session.get('user_id') %}
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger">
+                    <i class="bi bi-box-arrow-right me-1"></i> Switch Account
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

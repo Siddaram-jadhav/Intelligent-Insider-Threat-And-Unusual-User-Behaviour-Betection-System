@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block title %}User Investigation & Telemetry - {{ target_user.username }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-person-badge text-info me-2"></i>User Telemetry: {{ target_user.username }}</h4>
+            <p class="text-secondary small mb-0">Detailed behavioural baseline, anomaly telemetry, and threat assessment history</p>
+        </div>
+        <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-soc-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Users Directory
+        </a>
+    </div>
+
+    <!-- User Profile & Baseline Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-person-circle text-info"></i>Account Profile</h6>
+                    <span class="badge {% if target_user.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+                        {{ target_user.status|upper }}
+                    </span>
+                </div>
+                <div class="soc-card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="py-2 border-bottom border-secondary-subtle d-flex justify-content-between">
+                            <span class="text-secondary">Username:</span>
+                            <span class="fw-semibold text-white">{{ target_user.username }}</span>
+                        </li>
+                        <li class="py-2 border-bottom border-secondary-subtle d-flex justify-content-between">
+                            <span class="text-secondary">Email:</span>
+                            <span class="text-white">{{ target_user.email }}</span>
+                        </li>
+                        <li class="py-2 border-bottom border-secondary-subtle d-flex justify-content-between">
+                            <span class="text-secondary">Department:</span>
+                            <span class="text-info">{{ target_user.department }}</span>
+                        </li>
+                        <li class="py-2 border-bottom border-secondary-subtle d-flex justify-content-between">
+                            <span class="text-secondary">Role:</span>
+                            <span class="text-white">{{ target_user.role|capitalize }}</span>
+                        </li>
+                        <li class="py-2 border-bottom border-secondary-subtle d-flex justify-content-between">
+                            <span class="text-secondary">Registered:</span>
+                            <span class="text-white">{{ target_user.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </li>
+                        <li class="py-2 d-flex justify-content-between">
+                            <span class="text-secondary">Last Login:</span>
+                            <span class="text-white">{{ target_user.last_login.strftime('%Y-%m-%d %H:%M') if target_user.last_login else 'Never' }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-clock-history text-info"></i>Behavioral Baseline Profile</h6>
+                    <form method="POST" action="{{ url_for('admin.recalibrate_baseline', user_id=target_user.id) }}">
+                        <button type="submit" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-arrow-repeat me-1"></i> Recalibrate Baseline
+                        </button>
+                    </form>
+                </div>
+                <div class="soc-card-body">
+                    {% if profile %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-3 rounded bg-dark border border-secondary text-center">
+                                <small class="text-secondary d-block">Expected Working Hours</small>
+                                <span class="fs-5 fw-bold text-info">
+                                    {{ profile.to_dict()['working_hours_label'] }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded bg-dark border border-secondary text-center">
+                                <small class="text-secondary d-block">Avg Daily File Access</small>
+                                <span class="fs-5 fw-bold text-success">{{ profile.avg_daily_file_access }} files/day</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded bg-dark border border-secondary text-center">
+                                <small class="text-secondary d-block">Avg Daily Downloads</small>
+                                <span class="fs-5 fw-bold text-warning">{{ profile.avg_daily_downloads }} downloads/day</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-secondary small">
+                        Observed across <strong>{{ profile.total_observed_days }}</strong> day(s) from <strong>{{ profile.total_recorded_activities }}</strong> total activities. Normal working days: <code>{{ profile.normal_working_days }}</code>.
+                    </div>
+                    {% else %}
+                    <p class="text-secondary">No behavioral baseline profile calculated yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Alerts for User -->
+    {% if alerts %}
+    <div class="soc-card mb-4">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title text-danger"><i class="bi bi-shield-exclamation text-danger"></i>Triggered Security Alerts ({{ alerts|length }})</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Description</th>
+                            <th>Reason</th>
+                            <th>Risk Score</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in alerts %}
+                        <tr>
+                            <td>{{ a.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td>{{ a.activity_description }}</td>
+                            <td class="small text-secondary">{{ a.detection_reason }}</td>
+                            <td>
+                                <span class="badge badge-risk-{{ a.risk_category|lower }}">{{ a.risk_score|round(1) }} &bull; {{ a.risk_category }}</span>
+                            </td>
+                            <td>
+                                <span class="badge {% if a.status == 'Active' %}bg-danger{% elif a.status == 'Acknowledged' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                    {{ a.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('investigations.detail', alert_id=a.id) }}" class="btn btn-sm btn-outline-info">Investigate</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- User Recent Activities -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-activity text-info"></i>Recent Activity Stream (Last 20)</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Type</th>
+                            <th>Resource</th>
+                            <th>Files</th>
+                            <th>Downloads</th>
+                            <th>ML Anomaly</th>
+                            <th>Risk Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for act in activities %}
+                        <tr>
+                            <td class="text-secondary small">{{ act.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary">{{ act.activity_type }}</span>
+                            </td>
+                            <td class="text-secondary small">{{ act.resource_name or '-' }}</td>
+                            <td>{{ act.file_count }}</td>
+                            <td>{{ act.download_count }}</td>
+                            <td>
+                                {% if act.anomaly_result and act.anomaly_result.is_anomaly %}
+                                <span class="badge bg-danger">ANOMALY</span>
+                                {% else %}
+                                <span class="badge bg-success-subtle text-success">NORMAL</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if act.risk_assessment %}
+                                <span class="badge badge-risk-{{ act.risk_assessment.risk_category|lower }}">
+                                    {{ act.risk_assessment.risk_score|round(1) }}
+                                </span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-secondary py-3">No activity logs recorded for this user.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

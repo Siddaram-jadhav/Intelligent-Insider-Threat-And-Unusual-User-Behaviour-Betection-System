@@ -1,0 +1,8 @@
+# CORPORATE POLICY & EMPLOYEE HANDBOOK (2026)
+Intelligent Security Operations & Acceptable Use Policy
+
+1. Introduction
+This repository contains monitored corporate assets. All file access, reading, and download activities are logged and analyzed by the Intelligent Insider Threat and Unusual User Behaviour Detection System.
+
+2. Monitoring Notice
+Authorized employees may only access documents required for their assigned organizational duties. Unauthorized access attempts to restricted files are immediately escalated to the Security Operations Center (SOC).

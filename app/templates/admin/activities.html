@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Monitoring - Intelligent Insider Threat Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-activity text-info me-2"></i>User Activity Monitoring Log</h4>
+            <p class="text-secondary small mb-0">Centralized log collection and real-time behavioral telemetry for all authenticated users.</p>
+        </div>
+        <a href="{{ url_for('reports.export_csv') }}" class="btn btn-sm btn-soc-primary">
+            <i class="bi bi-download me-1"></i> Export Logs to CSV
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="soc-card p-3 mb-4">
+        <form method="GET" action="{{ url_for('activities.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="username" class="form-control soc-form-control" value="{{ username_filter or '' }}" placeholder="Filter by username...">
+            </div>
+            <div class="col-md-3">
+                <select name="type" class="form-select soc-form-select">
+                    <option value="">All Activity Types</option>
+                    {% for t in all_types %}
+                    <option value="{{ t }}" {% if activity_type == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select soc-form-select">
+                    <option value="">All Login/Access Statuses</option>
+                    <option value="SUCCESS" {% if login_status == 'SUCCESS' %}selected{% endif %}>SUCCESS</option>
+                    <option value="FAILED" {% if login_status == 'FAILED' %}selected{% endif %}>FAILED</option>
+                    <option value="BLOCKED" {% if login_status == 'BLOCKED' %}selected{% endif %}>BLOCKED</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-soc-primary w-100">Filter</button>
+                <a href="{{ url_for('activities.index') }}" class="btn btn-soc-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Activity Table -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-list-columns text-info"></i>Activity Logs ({{ pagination.total }} records)</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Activity Type</th>
+                            <th>Resource / File</th>
+                            <th>Access/Download Count</th>
+                            <th>Status</th>
+                            <th>IP Address</th>
+                            <th>ML Anomaly</th>
+                            <th>Risk Score</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in activities %}
+                        <tr>
+                            <td class="text-secondary small">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td class="fw-bold text-white">
+                                <a href="{{ url_for('admin.user_detail', user_id=log.user_id) }}" class="text-info text-decoration-none">
+                                    {{ log.user.username }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary">{{ log.activity_type }}</span>
+                            </td>
+                            <td class="text-secondary small text-truncate" style="max-width: 180px;" title="{{ log.resource_name or '-' }}">
+                                {{ log.resource_name or '-' }}
+                            </td>
+                            <td>
+                                <span class="text-white">{{ log.file_count }} files</span> / <span class="text-warning">{{ log.download_count }} d/l</span>
+                            </td>
+                            <td>
+                                <span class="badge {% if log.login_status == 'SUCCESS' %}bg-success{% elif log.login_status == 'FAILED' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                    {{ log.login_status }}
+                                </span>
+                            </td>
+                            <td class="text-secondary small font-monospace">{{ log.ip_address }}</td>
+                            <td>
+                                {% if log.anomaly_result and log.anomaly_result.is_anomaly %}
+                                <span class="badge bg-danger">ANOMALY</span>
+                                {% else %}
+                                <span class="badge bg-success-subtle text-success">NORMAL</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if log.risk_assessment %}
+                                <span class="badge badge-risk-{{ log.risk_assessment.risk_category|lower }}">
+                                    {{ log.risk_assessment.risk_score|round(1) }} &bull; {{ log.risk_assessment.risk_category }}
+                                </span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('activities.detail', activity_id=log.id) }}" class="btn btn-sm btn-outline-info" title="Forensic Details">
+                                    <i class="bi bi-search"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-secondary py-4">No activity records found matching filters.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <div class="p-3 d-flex justify-content-between align-items-center border-top" style="border-color: var(--soc-border) !important;">
+                <span class="text-secondary small">Showing page {{ pagination.page }} of {{ pagination.pages }}</span>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link bg-dark text-info border-secondary" href="{{ url_for('activities.index', page=pagination.prev_num, username=username_filter, type=activity_type, status=login_status) }}">&laquo; Prev</a></li>
+                        {% endif %}
+                        <li class="page-item active"><span class="page-link bg-info border-info text-dark fw-bold">{{ pagination.page }}</span></li>
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link bg-dark text-info border-secondary" href="{{ url_for('activities.index', page=pagination.next_num, username=username_filter, type=activity_type, status=login_status) }}">Next &raquo;</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block title %}System Settings - Intelligent Insider Threat Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-gear-fill text-info me-2"></i>System Architecture & Model Settings</h4>
+            <p class="text-secondary small mb-0">SOC configuration parameters, machine learning settings, and database connectivity.</p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Machine Learning Parameters -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-cpu text-info"></i>Machine Learning Configuration</h6>
+                </div>
+                <div class="soc-card-body">
+                    <table class="table soc-table mb-3">
+                        <tbody>
+                            <tr>
+                                <th class="text-secondary">Algorithm:</th>
+                                <td class="text-white fw-bold">Isolation Forest (<code>sklearn.ensemble.IsolationForest</code>)</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Contamination Rate:</th>
+                                <td class="text-white font-monospace">0.08 (8%)</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Random State:</th>
+                                <td class="text-white font-monospace">42</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Number of Estimators:</th>
+                                <td class="text-white font-monospace">150 Trees</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Feature Dimension:</th>
+                                <td class="text-white font-monospace">10 Behavioral Features</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Scaling Method:</th>
+                                <td class="text-white">StandardScaler (Mean=0, Variance=1)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <form method="POST" action="{{ url_for('admin.retrain_model') }}">
+                        <button type="submit" class="btn btn-soc-primary w-100">
+                            <i class="bi bi-arrow-repeat me-1"></i> Retrain Model From Live Activity Logs
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Scoring & Database Settings -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-database text-info"></i>Database & Risk Weight Parameters</h6>
+                </div>
+                <div class="soc-card-body">
+                    <table class="table soc-table mb-3">
+                        <tbody>
+                            <tr>
+                                <th class="text-secondary">Primary Database:</th>
+                                <td class="text-white fw-bold">MySQL Server (<code>pymysql</code> driver)</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Database Name:</th>
+                                <td class="text-white font-monospace">insider_threat_db</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Active Connection:</th>
+                                <td class="text-info font-monospace">{{ config['SQLALCHEMY_DATABASE_URI'] }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Low Risk Threshold:</th>
+                                <td class="text-success font-monospace">0 – 25</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Medium Risk Threshold:</th>
+                                <td class="text-warning font-monospace">26 – 50</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">High Risk Threshold:</th>
+                                <td class="text-danger font-monospace">51 – 75</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Critical Risk Threshold:</th>
+                                <td class="text-danger font-monospace fw-bold">76 – 100</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="p-3 rounded bg-dark border border-secondary text-secondary small">
+                        <i class="bi bi-info-circle text-info me-1"></i>
+                        The system evaluates rule-based and ML anomaly signals separately and combines them into an explainable 0–100 composite score.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Real-Time Alarm & External Message Notifications -->
+    <div class="row g-3 mt-1">
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header d-flex justify-content-between align-items-center">
+                    <h6 class="soc-card-title"><i class="bi bi-bell-fill text-warning"></i>Anomaly Alarm & Message Notifications</h6>
+                    <form method="POST" action="{{ url_for('admin.test_alarm') }}" onsubmit="if(window.triggerSocTestAlarm) window.triggerSocTestAlarm();">
+                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                            <i class="bi bi-volume-up-fill me-1"></i> Test Alarm & Send Msg
+                        </button>
+                    </form>
+                </div>
+                <div class="soc-card-body">
+                    <form method="POST" action="{{ url_for('admin.update_notifications') }}">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="alarmEnabledSwitch" name="alarm_enabled" {% if notif_settings.alarm_enabled %}checked{% endif %}>
+                            <label class="form-check-label text-white fw-semibold" for="alarmEnabledSwitch">
+                                Enable Real-Time SOC Alarm & Message Dispatch on Anomaly
+                            </label>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-semibold">Push Webhook URL (ntfy.sh / Discord / Slack)</label>
+                            <input type="url" name="webhook_url" class="form-control soc-form-control" value="{{ notif_settings.webhook_url }}" placeholder="e.g. https://ntfy.sh/your-secret-soc-topic">
+                            <small class="text-secondary">Tip: Use any free <code>https://ntfy.sh/&lt;topic&gt;</code> URL to receive instant phone/browser push alerts.</small>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">Telegram Bot Token (Optional)</label>
+                                <input type="text" name="telegram_bot_token" class="form-control soc-form-control" value="{{ notif_settings.telegram_bot_token }}" placeholder="123456:ABC-DEF...">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">Telegram Chat ID (Optional)</label>
+                                <input type="text" name="telegram_chat_id" class="form-control soc-form-control" value="{{ notif_settings.telegram_chat_id }}" placeholder="e.g. 987654321">
+                            </div>
+                        </div>
+
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" id="emailEnabledSwitch" name="email_enabled" {% if notif_settings.email_enabled %}checked{% endif %}>
+                            <label class="form-check-label text-white small fw-semibold" for="emailEnabledSwitch">
+                                Enable SMTP Email Alerts
+                            </label>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-8">
+                                <input type="text" name="smtp_host" class="form-control soc-form-control form-control-sm" value="{{ notif_settings.smtp_host }}" placeholder="SMTP Host (smtp.gmail.com)">
+                            </div>
+                            <div class="col-md-4">
+                                <input type="number" name="smtp_port" class="form-control soc-form-control form-control-sm" value="{{ notif_settings.smtp_port }}" placeholder="587">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="email" name="smtp_user" class="form-control soc-form-control form-control-sm" value="{{ notif_settings.smtp_user }}" placeholder="Sender Email">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="password" name="smtp_password" class="form-control soc-form-control form-control-sm" placeholder="SMTP App Password (leave blank to keep)">
+                            </div>
+                            <div class="col-12">
+                                <input type="email" name="recipient_email" class="form-control soc-form-control form-control-sm" value="{{ notif_settings.recipient_email }}" placeholder="Admin Recipient Email">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-soc-primary w-100">
+                            <i class="bi bi-save me-1"></i> Save Notification Settings
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Notification Message Log -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-envelope-paper-fill text-info"></i>Recent Alarm & Message Dispatch Log</h6>
+                </div>
+                <div class="soc-card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table soc-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Channel</th>
+                                    <th>Status</th>
+                                    <th>Message Summary</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in notif_logs %}
+                                <tr>
+                                    <td class="text-secondary small">{{ log.timestamp }}</td>
+                                    <td><span class="badge bg-dark border border-secondary text-info">{{ log.channel }}</span></td>
+                                    <td>
+                                        <span class="badge {% if log.status in ['SENT', 'TRIGGERED'] %}bg-success{% else %}bg-danger{% endif %}">
+                                            {{ log.status }}
+                                        </span>
+                                    </td>
+                                    <td class="small text-light">
+                                        <div>{{ log.summary }}</div>
+                                        <small class="text-secondary">{{ log.detail }}</small>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-secondary py-4">No alarm notifications dispatched yet. Trigger an anomaly or click "Test Alarm & Send Msg".</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

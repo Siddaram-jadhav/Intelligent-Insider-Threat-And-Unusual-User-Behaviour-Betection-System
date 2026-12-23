@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In - Intelligent Insider Threat and Unusual User Behaviour Detection System{% endblock %}
+
+{% block public_content %}
+<div class="container min-vh-100 d-flex align-items-center justify-content-center py-5">
+    <div class="row w-100 justify-content-center">
+        <div class="col-md-7 col-lg-5 col-xl-4">
+            <!-- Brand Heading -->
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; border-radius: 12px; background: linear-gradient(135deg, #0284c7, #00b4d8); box-shadow: 0 0 25px rgba(0, 180, 216, 0.4);">
+                    <i class="bi bi-building-lock text-white fs-2"></i>
+                </div>
+                <h5 class="fw-bold text-white text-uppercase" style="letter-spacing: 0.5px;">Corporate Workspace Portal</h5>
+                <p class="text-secondary small">Sign in with your authorized account</p>
+            </div>
+
+            <!-- Flash alerts -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert" style="border-radius: 8px;">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Login Card -->
+            <div class="soc-card p-4">
+                <h6 class="fw-bold text-white mb-3"><i class="bi bi-box-arrow-in-right me-2 text-info"></i>Account Sign In</h6>
+                <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-semibold">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-secondary"><i class="bi bi-person"></i></span>
+                            <input type="text" name="username" class="form-control soc-form-control" value="{{ username or '' }}" placeholder="Enter username" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small fw-semibold">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-secondary"><i class="bi bi-key"></i></span>
+                            <input type="password" name="password" class="form-control soc-form-control" placeholder="Enter password" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-soc-primary w-100 py-2 mb-3">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                    </button>
+                </form>
+
+                <div class="text-center pt-2 border-top" style="border-color: var(--soc-border) !important;">
+                    <span class="text-secondary small">New team member?</span>
+                    <a href="{{ url_for('auth.register') }}" class="small text-info text-decoration-none fw-semibold ms-1">Create Account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

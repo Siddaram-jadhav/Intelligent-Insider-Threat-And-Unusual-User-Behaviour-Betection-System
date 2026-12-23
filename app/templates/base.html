@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    {% if session.get('role') == 'admin' %}
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+    {% endif %}
+    <title>{% block title %}{% if session.get('role') == 'admin' %}Intelligent Insider Threat and Unusual User Behaviour Detection System{% else %}Corporate Workspace Portal{% endif %}{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom SOC Theme CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/soc_theme.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    {% if session.get('user_id') %}
+    <!-- Sidebar Navigation -->
+    <aside class="soc-sidebar" id="socSidebar">
+        <a href="{% if session.get('role') == 'admin' %}{{ url_for('admin.dashboard') }}{% else %}{{ url_for('user.dashboard') }}{% endif %}" class="soc-brand">
+            <div class="soc-brand-icon">
+                <i class="bi {% if session.get('role') == 'admin' %}bi-shield-lock-fill{% else %}bi-briefcase-fill{% endif %}"></i>
+            </div>
+            <div>
+                {% if session.get('role') == 'admin' %}
+                <div class="soc-brand-title">INSIDER THREAT</div>
+                <div style="font-size: 0.65rem; color: var(--soc-cyan); letter-spacing: 0.8px;">DETECTION SYSTEM</div>
+                {% else %}
+                <div class="soc-brand-title">CORPORATE</div>
+                <div style="font-size: 0.65rem; color: var(--soc-cyan); letter-spacing: 0.8px;">WORKSPACE PORTAL</div>
+                {% endif %}
+            </div>
+        </a>
+
+        <ul class="soc-nav">
+            {% if session.get('role') == 'admin' %}
+            <li class="soc-nav-heading">SECURITY OPERATIONS CENTER</li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('admin.dashboard') }}" class="soc-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('admin.users') }}" class="soc-nav-link {% if request.endpoint in ['admin.users', 'admin.user_detail'] %}active{% endif %}">
+                    <i class="bi bi-people-fill"></i> User Management
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('activities.index') }}" class="soc-nav-link {% if request.endpoint == 'activities.index' %}active{% endif %}">
+                    <i class="bi bi-activity"></i> Activity Monitoring
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('admin.behaviour') }}" class="soc-nav-link {% if request.endpoint == 'admin.behaviour' %}active{% endif %}">
+                    <i class="bi bi-person-lines-fill"></i> Behaviour Analysis
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('admin.anomaly_detection') }}" class="soc-nav-link {% if request.endpoint == 'admin.anomaly_detection' %}active{% endif %}">
+                    <i class="bi bi-cpu-fill"></i> Anomaly Detection
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('admin.risk_assessment') }}" class="soc-nav-link {% if request.endpoint == 'admin.risk_assessment' %}active{% endif %}">
+                    <i class="bi bi-graph-up-arrow"></i> Risk Assessment
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('alerts.index') }}" class="soc-nav-link {% if request.endpoint == 'alerts.index' %}active{% endif %}">
+                    <i class="bi bi-shield-exclamation"></i> Security Alerts
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('investigations.index') }}" class="soc-nav-link {% if request.endpoint in ['investigations.index', 'investigations.detail'] %}active{% endif %}">
+                    <i class="bi bi-search"></i> Incident Investigation
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('reports.index') }}" class="soc-nav-link {% if request.endpoint == 'reports.index' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-bar-graph"></i> Reports
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('admin.settings') }}" class="soc-nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+                    <i class="bi bi-gear-fill"></i> Settings
+                </a>
+            </li>
+            {% else %}
+            <!-- Normal User Menu (No Threat/ML/Security Views Exposed) -->
+            <li class="soc-nav-heading">EMPLOYEE WORKSPACE</li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('user.dashboard') }}" class="soc-nav-link {% if request.endpoint == 'user.dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i> My Dashboard
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('user.file_repository') }}" class="soc-nav-link {% if request.endpoint in ['user.file_repository', 'user.access_file'] %}active{% endif %}">
+                    <i class="bi bi-folder-fill"></i> Documents & Workspace
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('user.activities') }}" class="soc-nav-link {% if request.endpoint == 'user.activities' %}active{% endif %}">
+                    <i class="bi bi-clock-history"></i> My Work History
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('user.profile') }}" class="soc-nav-link {% if request.endpoint == 'user.profile' %}active{% endif %}">
+                    <i class="bi bi-person-badge-fill"></i> My Profile
+                </a>
+            </li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('auth.change_password') }}" class="soc-nav-link {% if request.endpoint == 'auth.change_password' %}active{% endif %}">
+                    <i class="bi bi-key-fill"></i> Change Password
+                </a>
+            </li>
+            {% endif %}
+
+            <li class="soc-nav-heading" style="margin-top: 1.5rem;">SESSION</li>
+            <li class="soc-nav-item">
+                <a href="{{ url_for('auth.logout') }}" class="soc-nav-link text-danger">
+                    <i class="bi bi-box-arrow-right text-danger"></i> Logout
+                </a>
+            </li>
+        </ul>
+
+        <div style="padding: 1rem; border-top: 1px solid var(--soc-border); font-size: 0.75rem; color: var(--soc-text-dim);">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="soc-live-dot"></span>
+                <span class="text-white fw-bold">{% if session.get('role') == 'admin' %}SYSTEM ACTIVE{% else %}WORKSPACE ONLINE{% endif %}</span>
+            </div>
+            {% if session.get('role') == 'admin' %}
+            <div>Model: Isolation Forest</div>
+            {% else %}
+            <div>Department: {{ session.get('department', 'General') }}</div>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- Main Container -->
+    <div class="soc-main">
+        <!-- Top Navigation Bar -->
+        <header class="soc-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-sm btn-soc-secondary d-lg-none" id="sidebarToggle" type="button">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div class="d-none d-md-block">
+                    {% if session.get('role') == 'admin' %}
+                    <h6 class="mb-0 fw-bold text-white">Intelligent Insider Threat and Unusual User Behaviour Detection System</h6>
+                    <small class="text-secondary" style="font-size: 0.72rem;">Security Operations Center &bull; Administrator Console</small>
+                    {% else %}
+                    <h6 class="mb-0 fw-bold text-white">Corporate Workspace Portal</h6>
+                    <small class="text-secondary" style="font-size: 0.72rem;">Document Management & Employee Collaboration</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                {% if session.get('role') == 'admin' %}
+                <button type="button" id="pwaInstallBtn" class="btn btn-sm btn-outline-info d-none pwa-install-trigger" title="Install Admin Mobile / Desktop App">
+                    <i class="bi bi-phone me-1"></i><span class="d-none d-sm-inline">Install App</span>
+                </button>
+                <button type="button" id="adminAlarmToggle" class="btn btn-sm btn-outline-warning" title="Toggle live anomaly alarm sound & desktop notifications">
+                    <i class="bi bi-bell-fill me-1"></i> Alarm ON
+                </button>
+                {% endif %}
+                <div class="text-end d-none d-sm-block">
+                    <div class="fw-semibold text-white" style="font-size: 0.85rem;">{{ session.get('username') }}</div>
+                    <span class="badge {% if session.get('role') == 'admin' %}bg-primary{% else %}bg-secondary{% endif %}" style="font-size: 0.65rem;">
+                        {% if session.get('role') == 'admin' %}ADMIN{% else %}EMPLOYEE{% endif %}
+                    </span>
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-soc-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end" style="background-color: var(--soc-bg-card); border-color: var(--soc-border);">
+                        {% if session.get('role') == 'admin' %}
+                        <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>SOC Dashboard</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('admin.settings') }}"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                        {% else %}
+                        <li><a class="dropdown-item" href="{{ url_for('user.profile') }}"><i class="bi bi-person me-2"></i>Profile</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>Change Password</a></li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider" style="border-color: var(--soc-border);"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- Flash Alert Banners -->
+        <div class="px-4 pt-3">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert" style="border-radius: 8px;">
+                            <i class="bi {% if category == 'success' %}bi-check-circle-fill{% elif category == 'danger' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <!-- Main Body Content -->
+        <main class="p-4 flex-grow-1">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="p-3 text-center border-top" style="border-color: var(--soc-border) !important; background-color: var(--soc-bg-secondary); font-size: 0.78rem; color: var(--soc-text-dim);">
+            {% if session.get('role') == 'admin' %}
+            Intelligent Insider Threat and Unusual User Behaviour Detection System &bull; Powered by Flask, MySQL & Isolation Forest
+            {% else %}
+            Corporate Employee Workspace Portal
+            {% endif %}
+        </footer>
+    </div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileSidebarBackdrop" class="mobile-sidebar-backdrop"></div>
+
+    {% if session.get('role') == 'admin' %}
+    <!-- Mobile App Bottom Navigation Bar (Admin Only) -->
+    <nav class="mobile-bottom-nav" aria-label="Admin mobile navigation">
+        <a href="{{ url_for('admin.dashboard') }}" class="mobile-bottom-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('alerts.index') }}" class="mobile-bottom-item {% if request.endpoint == 'alerts.index' %}active{% endif %}">
+            <i class="bi bi-shield-exclamation"></i><span>Alerts</span>
+        </a>
+        <a href="{{ url_for('activities.index') }}" class="mobile-bottom-item {% if request.endpoint == 'activities.index' %}active{% endif %}">
+            <i class="bi bi-activity"></i><span>Activity</span>
+        </a>
+        <a href="{{ url_for('admin.users') }}" class="mobile-bottom-item {% if request.endpoint in ['admin.users', 'admin.user_detail'] %}active{% endif %}">
+            <i class="bi bi-people-fill"></i><span>Users</span>
+        </a>
+        <button type="button" id="mobileBottomMenuBtn" class="mobile-bottom-item">
+            <i class="bi bi-list"></i><span>Menu</span>
+        </button>
+    </nav>
+    {% endif %}
+    {% else %}
+    <!-- Public Header/Container for Auth pages -->
+    <main>
+        {% block public_content %}{% endblock %}
+    </main>
+    {% endif %}
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    {% if session.get('role') == 'admin' %}
+    <!-- Live Anomaly Alarm Toast Container (Admin Only) -->
+    <div id="socAlarmToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+    <script src="{{ url_for('static', filename='js/admin_alarm.js') }}"></script>
+    {% endif %}
+    <script>
+        // Mobile sidebar drawer toggle + backdrop
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const bottomMenuBtn = document.getElementById('mobileBottomMenuBtn');
+        const sidebar = document.getElementById('socSidebar');
+        const backdrop = document.getElementById('mobileSidebarBackdrop');
+
+        function toggleMobileSidebar(forceState) {
+            if (!sidebar) return;
+            const open = (typeof forceState === 'boolean') ? forceState : !sidebar.classList.contains('show');
+            sidebar.classList.toggle('show', open);
+            if (backdrop) backdrop.classList.toggle('show', open);
+        }
+
+        if (toggleBtn) toggleBtn.addEventListener('click', () => toggleMobileSidebar());
+        if (bottomMenuBtn) bottomMenuBtn.addEventListener('click', () => toggleMobileSidebar());
+        if (backdrop) backdrop.addEventListener('click', () => toggleMobileSidebar(false));
+
+        {% if session.get('role') == 'admin' %}
+        // PWA Service Worker registration & Install App prompt (Admin Only)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
+
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.querySelectorAll('.pwa-install-trigger').forEach((btn) => {
+                btn.classList.remove('d-none');
+            });
+        });
+
+        document.addEventListener('click', async (e) => {
+            const btn = e.target.closest('.pwa-install-trigger');
+            if (!btn || !deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+                document.querySelectorAll('.pwa-install-trigger').forEach((b) => b.classList.add('d-none'));
+            }
+            deferredInstallPrompt = null;
+        });
+        {% endif %}
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

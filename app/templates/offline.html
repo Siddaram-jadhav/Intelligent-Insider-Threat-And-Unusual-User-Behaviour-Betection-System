@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>Offline - Connection Required</title>
+    <link rel="stylesheet" href="/static/css/soc_theme.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .offline-box {
+            max-width: 420px;
+            width: 100%;
+            background: var(--soc-bg-card);
+            border: 1px solid var(--soc-border);
+            border-radius: 12px;
+            padding: 2rem;
+        }
+        .offline-btn {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 0.65rem 1.5rem;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #0284c7, #00b4d8);
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="offline-box">
+        <img src="/static/images/icon-192.png" alt="App Icon" style="width: 72px; height: 72px; border-radius: 16px; margin-bottom: 1rem;">
+        <h3 style="margin: 0 0 0.5rem; color: #fff;">Connection Unavailable</h3>
+        <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1rem;">
+            You are currently offline or the server is unreachable. Reconnect to Wi-Fi or mobile data and try again.
+        </p>
+        <button class="offline-btn" onclick="window.location.reload()">Retry Connection</button>
+    </div>
+</body>
+</html>

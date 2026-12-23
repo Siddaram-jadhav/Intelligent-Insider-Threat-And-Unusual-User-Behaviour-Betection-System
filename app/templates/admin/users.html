@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management - Intelligent Insider Threat Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-people-fill text-info me-2"></i>User Management & Risk Overview</h4>
+            <p class="text-secondary small mb-0">Monitor authorized organizational accounts, account statuses, and individual threat risk levels.</p>
+        </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="soc-card p-3 mb-4">
+        <form method="GET" action="{{ url_for('admin.users') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-secondary text-secondary"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control soc-form-control" value="{{ search or '' }}" placeholder="Search by username, email, department...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select soc-form-select">
+                    <option value="">All Roles</option>
+                    <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Administrator</option>
+                    <option value="user" {% if role_filter == 'user' %}selected{% endif %}>Normal User</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select soc-form-select">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-soc-primary w-100">Filter</button>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-soc-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Users Table -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-person-lines-fill text-info"></i>Registered Users Directory ({{ users|length }})</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Username</th>
+                            <th>Email & Department</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Current Risk Level</th>
+                            <th>Total Activities</th>
+                            <th>Alerts</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in users %}
+                        <tr>
+                            <td class="text-secondary">#{{ item.user.id }}</td>
+                            <td class="fw-bold text-white">
+                                <a href="{{ url_for('admin.user_detail', user_id=item.user.id) }}" class="text-info text-decoration-none">
+                                    {{ item.user.username }}
+                                </a>
+                            </td>
+                            <td>
+                                <div>{{ item.user.email }}</div>
+                                <small class="text-secondary">{{ item.user.department }}</small>
+                            </td>
+                            <td>
+                                <span class="badge {% if item.user.role == 'admin' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                    {{ item.user.role|upper }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if item.user.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+                                    {{ item.user.status|upper }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge badge-risk-{{ item.risk_category|lower }}">
+                                    {{ item.risk_score|round(1) }} &bull; {{ item.risk_category }}
+                                </span>
+                            </td>
+                            <td>{{ item.activities_count }}</td>
+                            <td>
+                                {% if item.alerts_count > 0 %}
+                                <span class="badge bg-danger">{{ item.alerts_count }}</span>
+                                {% else %}
+                                <span class="text-secondary">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a href="{{ url_for('admin.user_detail', user_id=item.user.id) }}" class="btn btn-sm btn-outline-info" title="View Telemetry">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if item.user.id != session.get('user_id') %}
+                                    <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=item.user.id) }}" onsubmit="return confirm('Toggle status for user {{ item.user.username }}?');">
+                                        <button type="submit" class="btn btn-sm {% if item.user.status == 'active' %}btn-outline-danger{% else %}btn-outline-success{% endif %}" title="Toggle Active/Inactive">
+                                            <i class="bi {% if item.user.status == 'active' %}bi-lock{% else %}bi-unlock{% endif %}"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center text-secondary py-4">No users found matching query criteria.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

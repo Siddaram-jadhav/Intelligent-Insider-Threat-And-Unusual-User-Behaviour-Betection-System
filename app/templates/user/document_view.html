@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ file.filename }} - Document Editor{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-file-earmark-text text-info me-2"></i>{{ file.title }}</h4>
+            <p class="text-secondary small mb-0 font-monospace">{{ file.filename }} &bull; {{ file.category }} &bull; {{ file.size }}</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-md-0">
+            <a href="{{ url_for('user.file_repository') }}" class="btn btn-sm btn-soc-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Documents
+            </a>
+            <a href="{{ url_for('user.download_file', file_id=file.id) }}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-download me-1"></i> Download
+            </a>
+            {% if not file.is_core %}
+            <form method="POST" action="{{ url_for('user.delete_file', file_id=file.id) }}" onsubmit="return confirm('Delete document {{ file.filename }}?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-trash me-1"></i> Delete
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-pencil-square text-info"></i>Document Editor</h6>
+        </div>
+        <div class="soc-card-body">
+            <form method="POST" action="{{ url_for('user.edit_file', file_id=file.id) }}">
+                <div class="mb-3">
+                    <textarea name="content" rows="16" class="form-control soc-form-control font-monospace" style="line-height: 1.5;">{{ content }}</textarea>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('user.file_repository') }}" class="btn btn-soc-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-soc-primary">
+                        <i class="bi bi-save me-1"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

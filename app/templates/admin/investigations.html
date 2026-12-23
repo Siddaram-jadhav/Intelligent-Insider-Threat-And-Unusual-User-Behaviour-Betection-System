@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}Incident Investigations - Intelligent Insider Threat Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-search text-info me-2"></i>Incident Investigation Hub</h4>
+            <p class="text-secondary small mb-0">SOC incident response audit trail, resolution notes, and administrative containment actions.</p>
+        </div>
+    </div>
+
+    <!-- Status Filter -->
+    <div class="soc-card p-3 mb-4">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('investigations.index') }}" class="btn btn-sm {% if not status_filter %}btn-soc-primary{% else %}btn-soc-secondary{% endif %}">
+                All Investigations
+            </a>
+            <a href="{{ url_for('investigations.index', status='Under Investigation') }}" class="btn btn-sm {% if status_filter == 'Under Investigation' %}btn-warning text-dark{% else %}btn-soc-secondary{% endif %}">
+                Under Investigation
+            </a>
+            <a href="{{ url_for('investigations.index', status='Resolved') }}" class="btn btn-sm {% if status_filter == 'Resolved' %}btn-success{% else %}btn-soc-secondary{% endif %}">
+                Resolved
+            </a>
+            <a href="{{ url_for('investigations.index', status='False Positive') }}" class="btn btn-sm {% if status_filter == 'False Positive' %}btn-info{% else %}btn-soc-secondary{% endif %}">
+                False Positive
+            </a>
+        </div>
+    </div>
+
+    <!-- Investigations Table -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-folder-check text-info"></i>Recorded Investigation Cases ({{ pagination.total }})</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Case ID</th>
+                            <th>Alert ID</th>
+                            <th>Suspect User</th>
+                            <th>Investigating Admin</th>
+                            <th>Status</th>
+                            <th>Action Taken</th>
+                            <th>Latest Notes</th>
+                            <th>Updated At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in investigations %}
+                        <tr>
+                            <td class="text-secondary">#{{ inv.id }}</td>
+                            <td>
+                                <a href="{{ url_for('investigations.detail', alert_id=inv.alert_id) }}" class="text-info text-decoration-none">
+                                    Alert #{{ inv.alert_id }}
+                                </a>
+                            </td>
+                            <td class="fw-bold text-white">{{ inv.user.username }}</td>
+                            <td>{{ inv.admin.username if inv.admin else 'System Admin' }}</td>
+                            <td>
+                                <span class="badge {% if inv.status == 'Resolved' %}bg-success{% elif inv.status == 'Under Investigation' %}bg-warning text-dark{% elif inv.status == 'False Positive' %}bg-info{% else %}bg-secondary{% endif %}">
+                                    {{ inv.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary text-light">{{ inv.action_taken }}</span>
+                            </td>
+                            <td class="text-secondary small text-truncate" style="max-width: 250px;">
+                                {{ inv.investigation_notes }}
+                            </td>
+                            <td class="text-secondary small">{{ inv.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <a href="{{ url_for('investigations.detail', alert_id=inv.alert_id) }}" class="btn btn-sm btn-outline-info">
+                                    Review
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center text-secondary py-4">No investigation cases recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <div class="p-3 d-flex justify-content-between align-items-center border-top" style="border-color: var(--soc-border) !important;">
+                <span class="text-secondary small">Showing page {{ pagination.page }} of {{ pagination.pages }}</span>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link bg-dark text-info border-secondary" href="{{ url_for('investigations.index', page=pagination.prev_num, status=status_filter) }}">&laquo; Prev</a></li>
+                        {% endif %}
+                        <li class="page-item active"><span class="page-link bg-info border-info text-dark fw-bold">{{ pagination.page }}</span></li>
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link bg-dark text-info border-secondary" href="{{ url_for('investigations.index', page=pagination.next_num, status=status_filter) }}">Next &raquo;</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

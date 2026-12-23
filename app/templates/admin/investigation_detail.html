@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+
+{% block title %}Incident Investigation - Alert #{{ alert.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-shield-shaded text-danger me-2"></i>Incident Investigation Case: Alert #{{ alert.id }}</h4>
+            <p class="text-secondary small mb-0">Forensic triage, behavioral baseline deviation, and incident response workflow.</p>
+        </div>
+        <a href="{{ url_for('alerts.index') }}" class="btn btn-sm btn-soc-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Alerts
+        </a>
+    </div>
+
+    <!-- Alert Overview Banner -->
+    <div class="soc-card p-4 mb-4" style="border-left: 4px solid {% if alert.risk_category == 'Critical' %}var(--risk-critical){% elif alert.risk_category == 'High' %}var(--risk-high){% else %}var(--risk-medium){% endif %};">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge badge-risk-{{ alert.risk_category|lower }} fs-6">{{ alert.risk_category }} SEVERITY</span>
+                    <span class="badge {% if alert.status == 'Active' %}bg-danger{% elif alert.status == 'Acknowledged' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                        {{ alert.status }}
+                    </span>
+                    <span class="text-secondary small">&bull; Detected on {{ alert.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC') }}</span>
+                </div>
+                <h5 class="text-white fw-bold mb-1">{{ alert.activity_description }}</h5>
+                <p class="text-secondary small mb-0"><strong class="text-white">Detection Reason:</strong> {{ alert.detection_reason }}</p>
+            </div>
+            <div class="text-md-end mt-3 mt-md-0">
+                <div class="text-secondary small">Calculated Risk Score</div>
+                <div class="display-6 fw-bold text-white">{{ alert.risk_score|round(1) }} <span class="fs-6 text-secondary">/ 100</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <!-- Suspect User Telemetry & Baseline Comparison -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-person-lines-fill text-info"></i>Behavioral Baseline vs Incident Deviation</h6>
+                </div>
+                <div class="soc-card-body">
+                    <table class="table soc-table">
+                        <tbody>
+                            <tr>
+                                <th class="text-secondary">Employee:</th>
+                                <td class="text-white fw-bold">{{ target_user.username }} ({{ target_user.department }})</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Normal Working Hours:</th>
+                                <td class="text-info fw-semibold">{{ profile.to_dict()['working_hours_label'] if profile else '09:00 - 18:00' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Incident Time:</th>
+                                <td class="text-danger fw-bold">{{ alert.timestamp.strftime('%H:%M:%S (%A)') }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Historical Daily Downloads:</th>
+                                <td class="text-success">{{ profile.avg_daily_downloads if profile else '2.0' }} d/l avg</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Incident Downloads:</th>
+                                <td class="text-danger fw-bold">{{ activity.download_count if activity else '-' }} files</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Isolation Forest Anomaly:</th>
+                                <td>
+                                    {% if activity and activity.anomaly_result %}
+                                    <span class="badge {% if activity.anomaly_result.is_anomaly %}bg-danger{% else %}bg-success{% endif %}">
+                                        {% if activity.anomaly_result.is_anomaly %}STATISTICAL ANOMALY{% else %}NORMAL{% endif %} ({{ (activity.anomaly_result.anomaly_score * 100)|round(1) }}%)
+                                    </span>
+                                    {% else %}
+                                    <span class="text-secondary">N/A</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Investigation Response Form -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-pencil-square text-warning"></i>Update Incident Investigation</h6>
+                </div>
+                <div class="soc-card-body">
+                    <form method="POST" action="{{ url_for('investigations.add_notes', alert_id=alert.id) }}">
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-semibold">Investigation Status</label>
+                            <select name="status" class="form-select soc-form-select">
+                                <option value="Under Investigation" {% if alert.status != 'Resolved' %}selected{% endif %}>Under Investigation</option>
+                                <option value="Resolved" {% if alert.status == 'Resolved' %}selected{% endif %}>Resolved (Confirmed Threat)</option>
+                                <option value="False Positive">False Positive (Authorized Activity)</option>
+                                <option value="Escalated">Escalated to Management</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-semibold">Administrative Containment Action</label>
+                            <select name="action_taken" class="form-select soc-form-select">
+                                <option value="None">None (Monitoring)</option>
+                                <option value="User Warned">User Warned</option>
+                                <option value="Account Suspended">Account Suspended</option>
+                                <option value="Permissions Revoked">Permissions Revoked</option>
+                                <option value="Dismissed as Normal">Dismissed as Normal</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-semibold">Forensic Investigation Notes *</label>
+                            <textarea name="notes" rows="4" class="form-control soc-form-control" placeholder="Enter findings, root cause analysis, or verification with manager..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-soc-primary w-100">
+                            <i class="bi bi-save me-1"></i> Save Investigation Findings
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Investigation History Log -->
+    <div class="soc-card mb-4">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-journal-text text-info"></i>Investigation Audit Trail ({{ investigations|length }})</h6>
+        </div>
+        <div class="soc-card-body">
+            {% if investigations %}
+            <div class="timeline">
+                {% for inv in investigations %}
+                <div class="p-3 mb-2 rounded bg-dark border border-secondary">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-bold text-info"><i class="bi bi-person-fill me-1"></i>{{ inv.admin.username if inv.admin else 'Administrator' }}</span>
+                        <span class="text-secondary small">{{ inv.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</span>
+                    </div>
+                    <div class="mb-1">
+                        <span class="badge bg-secondary me-2">Status: {{ inv.status }}</span>
+                        <span class="badge bg-dark border border-secondary text-warning">Action: {{ inv.action_taken }}</span>
+                    </div>
+                    <p class="text-light small mb-0 font-monospace">{{ inv.investigation_notes }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-secondary small mb-0">No investigation notes entered yet. Use the form above to document administrative actions.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Surrounding Activities Stream -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-clock-history text-info"></i>Surrounding Activities Stream for {{ target_user.username }}</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Type</th>
+                            <th>Resource</th>
+                            <th>Files</th>
+                            <th>Downloads</th>
+                            <th>ML Anomaly</th>
+                            <th>Risk Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for act in timeline_activities %}
+                        <tr {% if activity and act.id == activity.id %}class="table-active border border-danger"{% endif %}>
+                            <td class="text-secondary small">{{ act.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td><span class="badge bg-dark border border-secondary">{{ act.activity_type }}</span></td>
+                            <td class="text-secondary small">{{ act.resource_name or '-' }}</td>
+                            <td>{{ act.file_count }}</td>
+                            <td>{{ act.download_count }}</td>
+                            <td>
+                                {% if act.anomaly_result and act.anomaly_result.is_anomaly %}
+                                <span class="badge bg-danger">ANOMALY</span>
+                                {% else %}
+                                <span class="badge bg-success-subtle text-success">NORMAL</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if act.risk_assessment %}
+                                <span class="badge badge-risk-{{ act.risk_assessment.risk_category|lower }}">{{ act.risk_assessment.risk_score|round(1) }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

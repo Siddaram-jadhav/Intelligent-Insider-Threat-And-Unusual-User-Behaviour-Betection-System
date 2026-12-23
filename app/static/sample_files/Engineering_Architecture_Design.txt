@@ -1,0 +1,9 @@
+SYSTEM ARCHITECTURE & CLOUD INFRASTRUCTURE SPECIFICATION
+Department: Engineering
+
+Components:
+- Frontend: Bootstrap 5, Chart.js, HTML5/CSS3
+- Application Server: Python 3.13 Flask micro-framework
+- Database Layer: MySQL Server 8.0 with SQLAlchemy ORM
+- ML Anomaly Engine: Scikit-learn Isolation Forest with dynamic feature scaling
+- Risk Assessment: Weighted multi-signal threat scoring algorithm (0-100)

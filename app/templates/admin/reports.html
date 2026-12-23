@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Security Reports - Intelligent Insider Threat Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-file-earmark-bar-graph text-info me-2"></i>Security Reporting & Executive Analytics</h4>
+            <p class="text-secondary small mb-0">Generated on {{ generated_at }} &bull; Monitored behavioral statistics and forensic event summary</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-sm btn-soc-secondary">
+                <i class="bi bi-printer me-1"></i> Print Report
+            </button>
+            <a href="{{ url_for('reports.export_csv') }}" class="btn btn-sm btn-soc-primary">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Complete CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2 col-sm-4">
+            <div class="soc-stat-card">
+                <div class="stat-label">Monitored Users</div>
+                <div class="stat-value text-info">{{ total_users }}</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4">
+            <div class="soc-stat-card">
+                <div class="stat-label">Total Activities</div>
+                <div class="stat-value text-white">{{ total_activities }}</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4">
+            <div class="soc-stat-card">
+                <div class="stat-label">Normal Activities</div>
+                <div class="stat-value text-success">{{ normal_activities }}</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4">
+            <div class="soc-stat-card">
+                <div class="stat-label">Anomalies Detected</div>
+                <div class="stat-value text-warning">{{ suspicious_activities }}</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4">
+            <div class="soc-stat-card">
+                <div class="stat-label">Security Alerts</div>
+                <div class="stat-value text-danger">{{ total_alerts }}</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4">
+            <div class="soc-stat-card">
+                <div class="stat-label">Critical Incidents</div>
+                <div class="stat-value text-danger">{{ critical_incidents }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Risk Breakdown Table -->
+    <div class="soc-card mb-4">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-people text-info"></i>Employee Behavioral & Threat Summary Table</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Department</th>
+                            <th>Total Monitored Activities</th>
+                            <th>ML Anomalies</th>
+                            <th>Alerts Triggered</th>
+                            <th>Peak Risk Score</th>
+                            <th>Risk Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in user_summaries %}
+                        <tr>
+                            <td class="fw-bold text-white">{{ u.username }}</td>
+                            <td>{{ u.department }}</td>
+                            <td>{{ u.total_activities }}</td>
+                            <td>
+                                {% if u.anomalies > 0 %}
+                                <span class="badge bg-warning text-dark">{{ u.anomalies }}</span>
+                                {% else %}
+                                <span class="text-secondary">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.alerts > 0 %}
+                                <span class="badge bg-danger">{{ u.alerts }}</span>
+                                {% else %}
+                                <span class="text-secondary">0</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-bold">{{ u.max_risk_score|round(1) }}</td>
+                            <td>
+                                <span class="badge badge-risk-{{ u.risk_category|lower }}">{{ u.risk_category }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

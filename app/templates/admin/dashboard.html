@@ -1,0 +1,375 @@
+{% extends 'base.html' %}
+
+{% block title %}SOC Admin Dashboard - Intelligent Insider Threat and Unusual User Behaviour Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Title Banner -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1">
+                <i class="bi bi-shield-shaded text-info me-2"></i>Security Operations Center (SOC) Monitoring Dashboard
+            </h4>
+            <p class="text-secondary small mb-0">Real-time authorized employee telemetry, behavioral baselines, and Machine Learning anomaly detection</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-md-0">
+            <a href="{{ url_for('activities.index') }}" class="btn btn-sm btn-soc-secondary">
+                <i class="bi bi-list-check me-1"></i> View All Logs
+            </a>
+            <a href="{{ url_for('reports.export_csv') }}" class="btn btn-sm btn-soc-primary">
+                <i class="bi bi-download me-1"></i> Export Incident Report
+            </a>
+        </div>
+    </div>
+
+    <!-- Shareable Employee Access Link Bar -->
+    <div class="soc-card p-3 mb-4" style="border-left: 4px solid var(--soc-cyan);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="fw-bold text-white small">
+                    <i class="bi bi-globe2 text-info me-1"></i>Shareable Employee Portal Links
+                </div>
+                <div class="text-secondary" style="font-size: 0.78rem;">
+                    Share the <strong>Public Link</strong> with anyone on any Wi-Fi or mobile network (or the <strong>LAN Link</strong> on the same Wi-Fi). Employees only see the workspace; all activity and threats appear here.
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="input-group input-group-sm" style="width: auto; min-width: 290px;">
+                    <span class="input-group-text bg-dark border-secondary text-success small fw-semibold">Public (Any Network)</span>
+                    <input type="text" id="publicUrlInput" class="form-control soc-form-control font-monospace" value="{{ public_url or 'Generating public link...' }}" readonly>
+                    <button id="copyPublicBtn" class="btn btn-outline-success btn-sm" type="button" onclick="copyShareUrl('publicUrlInput', this)" {% if not public_url %}disabled{% endif %}>
+                        <i class="bi bi-clipboard me-1"></i> Copy
+                    </button>
+                </div>
+                <div class="input-group input-group-sm" style="width: auto; min-width: 250px;">
+                    <span class="input-group-text bg-dark border-secondary text-info small fw-semibold">Same Wi-Fi</span>
+                    <input type="text" id="shareUrlInput" class="form-control soc-form-control font-monospace" value="{{ share_url }}" readonly>
+                    <button class="btn btn-soc-primary" type="button" onclick="copyShareUrl('shareUrlInput', this)">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Six Overview Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Total Monitored Users -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-info">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="stat-label">Total Users</div>
+                <div class="stat-value text-info">{{ total_users }}</div>
+                <div class="stat-subtitle">Authorized Accounts</div>
+            </div>
+        </div>
+
+        <!-- Total Activities -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-primary">
+                    <i class="bi bi-activity"></i>
+                </div>
+                <div class="stat-label">Total Activities</div>
+                <div class="stat-value text-white">{{ total_activities }}</div>
+                <div class="stat-subtitle">Monitored Events</div>
+            </div>
+        </div>
+
+        <!-- Normal Activities -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-success">
+                    <i class="bi bi-check2-circle"></i>
+                </div>
+                <div class="stat-label">Normal Activities</div>
+                <div class="stat-value text-success">{{ normal_count }}</div>
+                <div class="stat-subtitle">Within Baselines</div>
+            </div>
+        </div>
+
+        <!-- Suspicious Activities -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div class="stat-label">Suspicious Events</div>
+                <div class="stat-value text-warning">{{ suspicious_count }}</div>
+                <div class="stat-subtitle">ML & Rule Flagged</div>
+            </div>
+        </div>
+
+        <!-- High-Risk Users -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="soc-stat-card">
+                <div class="stat-icon" style="color: #fb923c;">
+                    <i class="bi bi-person-x-fill"></i>
+                </div>
+                <div class="stat-label">High-Risk Users</div>
+                <div class="stat-value" style="color: #fb923c;">{{ high_risk_users_count }}</div>
+                <div class="stat-subtitle">Score &ge; 50/100</div>
+            </div>
+        </div>
+
+        <!-- Critical Alerts -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-danger">
+                    <i class="bi bi-bell-fill"></i>
+                </div>
+                <div class="stat-label">Critical Alerts</div>
+                <div class="stat-value text-danger">{{ critical_alerts_count }}</div>
+                <div class="stat-subtitle">{{ active_alerts_count }} Active Total</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Chart Visualizations Section (7 Charts) -->
+    <div class="row g-3 mb-4">
+        <!-- Chart 1: Normal vs Suspicious (Doughnut) -->
+        <div class="col-lg-4">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-pie-chart-fill text-info"></i>Normal vs Suspicious Activities</h6>
+                </div>
+                <div class="soc-card-body" style="height: 280px;">
+                    <canvas id="chartNormalSuspicious"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 2: Daily Activity Trends (Bar) -->
+        <div class="col-lg-8">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-bar-chart-fill text-info"></i>Daily Activity & Threat Volume Trends</h6>
+                </div>
+                <div class="soc-card-body" style="height: 280px;">
+                    <canvas id="chartDailyTrends"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 3: Risk Distribution (Bar) -->
+        <div class="col-lg-4">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-bar-chart-steps text-info"></i>Risk Severity Distribution</h6>
+                </div>
+                <div class="soc-card-body" style="height: 260px;">
+                    <canvas id="chartRiskDistribution"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 4: Hourly Logins (Line) -->
+        <div class="col-lg-4">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-clock-history text-info"></i>Login Activity by Hour of Day</h6>
+                </div>
+                <div class="soc-card-body" style="height: 260px;">
+                    <canvas id="chartHourlyLogins"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 7: Activity Types (Pie) -->
+        <div class="col-lg-4">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-diagram-3-fill text-info"></i>Activity Type Distribution</h6>
+                </div>
+                <div class="soc-card-body" style="height: 260px;">
+                    <canvas id="chartActivityTypes"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 5: Suspicious Timeline (Line) -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-graph-up text-danger"></i>Suspicious Activity Anomaly Timeline</h6>
+                </div>
+                <div class="soc-card-body" style="height: 260px;">
+                    <canvas id="chartSuspiciousTimeline"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 6: User Risk Comparison (Horizontal Bar) -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-person-lines-fill text-warning"></i>Highest User Risk Comparison</h6>
+                </div>
+                <div class="soc-card-body" style="height: 260px;">
+                    <canvas id="chartUserRiskComparison"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Tables Section -->
+    <div class="row g-3">
+        <!-- Recent Security Alerts -->
+        <div class="col-xl-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-bell-fill text-danger"></i>Recent Security Alerts</h6>
+                    <a href="{{ url_for('alerts.index') }}" class="small text-info text-decoration-none">View All Alerts &rarr;</a>
+                </div>
+                <div class="soc-card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table soc-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Activity Description</th>
+                                    <th>Risk Score</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in recent_alerts %}
+                                <tr>
+                                    <td class="fw-semibold text-white">
+                                        <a href="{{ url_for('admin.user_detail', user_id=alert.user_id) }}" class="text-info text-decoration-none">
+                                            {{ alert.username }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <div class="text-truncate" style="max-width: 200px;" title="{{ alert.activity_description }}">
+                                            {{ alert.activity_description }}
+                                        </div>
+                                        <small class="text-secondary" style="font-size: 0.72rem;">{{ alert.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-risk-{{ alert.risk_category|lower }}">
+                                            {{ alert.risk_score|round(1) }} &bull; {{ alert.risk_category }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if alert.status == 'Active' %}bg-danger{% elif alert.status == 'Acknowledged' %}bg-warning text-dark{% else %}bg-success{% endif %}" style="font-size: 0.7rem;">
+                                            {{ alert.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('investigations.detail', alert_id=alert.id) }}" class="btn btn-xs btn-outline-info" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
+                                            Investigate
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-secondary py-4">No active security alerts recorded.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity Logs -->
+        <div class="col-xl-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-clock-history text-info"></i>Latest Monitored Activity Stream</h6>
+                    <a href="{{ url_for('activities.index') }}" class="small text-info text-decoration-none">Full Activity Log &rarr;</a>
+                </div>
+                <div class="soc-card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table soc-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>User</th>
+                                    <th>Activity Type</th>
+                                    <th>Resource</th>
+                                    <th>ML Anomaly</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in recent_activities %}
+                                <tr>
+                                    <td class="text-secondary" style="font-size: 0.75rem;">
+                                        {{ log.timestamp.strftime('%H:%M:%S') }}
+                                    </td>
+                                    <td class="fw-semibold text-white">
+                                        <a href="{{ url_for('admin.user_detail', user_id=log.user_id) }}" class="text-light text-decoration-none">
+                                            {{ log.user.username }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-dark border border-secondary text-light" style="font-size: 0.7rem;">
+                                            {{ log.activity_type }}
+                                        </span>
+                                    </td>
+                                    <td class="text-secondary small text-truncate" style="max-width: 150px;" title="{{ log.resource_name or '-' }}">
+                                        {{ log.resource_name or '-' }}
+                                    </td>
+                                    <td>
+                                        {% if log.anomaly_result and log.anomaly_result.is_anomaly %}
+                                        <span class="badge bg-danger text-white">ANOMALY</span>
+                                        {% else %}
+                                        <span class="badge bg-success-subtle text-success">NORMAL</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-secondary py-4">No activities logged yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/soc_dashboard.js') }}"></script>
+<script>
+function copyShareUrl(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    navigator.clipboard.writeText(input.value).then(() => {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2 me-1"></i> Copied';
+        setTimeout(() => { btn.innerHTML = orig; }, 1800);
+    }).catch(() => {
+        input.select();
+        document.execCommand('copy');
+    });
+}
+
+// Poll for public tunnel URL if still initializing
+(function pollPublicUrl() {
+    const pubInput = document.getElementById('publicUrlInput');
+    const copyBtn = document.getElementById('copyPublicBtn');
+    if (!pubInput || !pubInput.value.startsWith('Generating')) return;
+    fetch('/admin/api/public-url')
+        .then(r => r.json())
+        .then(data => {
+            if (data.public_url) {
+                pubInput.value = data.public_url;
+                if (copyBtn) copyBtn.disabled = false;
+            } else {
+                setTimeout(pollPublicUrl, 2000);
+            }
+        })
+        .catch(() => setTimeout(pollPublicUrl, 3000));
+})();
+</script>
+{% endblock %}

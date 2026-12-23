@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}My Workspace - Corporate Portal{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Welcome Banner -->
+    <div class="soc-card p-4 mb-4" style="border-left: 4px solid var(--soc-cyan);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold text-white mb-1">
+                    Welcome back, {{ user.username }}
+                </h4>
+                <p class="text-secondary small mb-0">
+                    Department: <span class="text-info fw-semibold">{{ user.department }}</span> &bull; Account: <span class="text-white">{{ user.email }}</span>
+                </p>
+            </div>
+            <div class="d-flex gap-2 mt-3 mt-md-0">
+                <a href="{{ url_for('user.file_repository') }}" class="btn btn-soc-primary">
+                    <i class="bi bi-folder2-open me-1"></i> Open Documents & Workspace
+                </a>
+                <a href="{{ url_for('user.profile') }}" class="btn btn-soc-secondary">
+                    <i class="bi bi-person me-1"></i> Edit Profile
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Personal Metrics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-info"><i class="bi bi-journal-check"></i></div>
+                <div class="stat-label">Workspace Actions</div>
+                <div class="stat-value text-white">{{ total_activities }}</div>
+                <div class="stat-subtitle">Total Session Events</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-success"><i class="bi bi-file-earmark-text"></i></div>
+                <div class="stat-label">Documents Handled</div>
+                <div class="stat-value text-success">{{ files_accessed }}</div>
+                <div class="stat-subtitle">Opened, Created & Edited</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="soc-stat-card">
+                <div class="stat-icon text-warning"><i class="bi bi-download"></i></div>
+                <div class="stat-label">Files Downloaded</div>
+                <div class="stat-value text-warning">{{ total_downloads }}</div>
+                <div class="stat-subtitle">Saved Locally</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Personal Work History -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-clock-history text-info"></i>My Recent Work History</h6>
+            <a href="{{ url_for('user.activities') }}" class="small text-info text-decoration-none">View Full History &rarr;</a>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Action</th>
+                            <th>Document / Resource</th>
+                            <th>Details</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for act in recent_activities %}
+                        <tr>
+                            <td class="text-secondary small">{{ act.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td><span class="badge bg-dark border border-secondary text-info">{{ act.activity_type }}</span></td>
+                            <td class="text-white">{{ act.resource_name or '-' }}</td>
+                            <td class="text-secondary small">{{ act.details or '-' }}</td>
+                            <td>
+                                <span class="badge {% if act.login_status == 'SUCCESS' %}bg-success{% elif act.login_status == 'FAILED' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                    {{ act.login_status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-secondary py-4">No recent activity recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

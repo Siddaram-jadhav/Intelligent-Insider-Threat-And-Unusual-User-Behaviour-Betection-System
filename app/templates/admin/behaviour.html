@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}User Behaviour Profiling - Intelligent Insider Threat Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-person-lines-fill text-info me-2"></i>User Behaviour Profiling & Baselines</h4>
+            <p class="text-secondary small mb-0">Individual behavioural baselines established through historical activity analysis.</p>
+        </div>
+    </div>
+
+    <!-- Behaviour Profiling Info Banner -->
+    <div class="soc-card p-3 mb-4" style="border-left: 4px solid var(--soc-cyan);">
+        <div class="d-flex gap-3 align-items-center">
+            <i class="bi bi-lightbulb-fill text-info fs-3"></i>
+            <div>
+                <h6 class="text-white mb-1">How Individual Behavioral Baselines Work</h6>
+                <p class="text-secondary small mb-0">
+                    The system establishes a normative behavioral model for each employee based on observed login timings, typical daily file access, and average daily downloads. Future activities are continuously compared against these baselines to detect deviations, preventing authorized users from misusing legitimate credentials unnoticed.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Baselines Table -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-table text-info"></i>Established User Profiles ({{ profiles|length }})</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Department</th>
+                            <th>Expected Working Hours</th>
+                            <th>Avg Daily Files</th>
+                            <th>Avg Daily Downloads</th>
+                            <th>Working Days</th>
+                            <th>Observed Days</th>
+                            <th>Total Activities</th>
+                            <th>Last Recalibrated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in profiles %}
+                        <tr>
+                            <td class="fw-bold text-white">
+                                <a href="{{ url_for('admin.user_detail', user_id=p.user_id) }}" class="text-info text-decoration-none">
+                                    {{ p.user.username }}
+                                </a>
+                            </td>
+                            <td>{{ p.user.department }}</td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary text-info">
+                                    {{ p.to_dict()['working_hours_label'] }}
+                                </span>
+                            </td>
+                            <td><span class="text-success fw-semibold">{{ p.avg_daily_file_access }}</span> files</td>
+                            <td><span class="text-warning fw-semibold">{{ p.avg_daily_downloads }}</span> d/l</td>
+                            <td class="text-secondary small">{{ p.normal_working_days }}</td>
+                            <td>{{ p.total_observed_days }} days</td>
+                            <td>{{ p.total_recorded_activities }}</td>
+                            <td class="text-secondary small">{{ p.last_updated.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin.recalibrate_baseline', user_id=p.user_id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-info" title="Recalibrate Baseline">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Recalibrate
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-secondary py-4">No behavioral profiles generated yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

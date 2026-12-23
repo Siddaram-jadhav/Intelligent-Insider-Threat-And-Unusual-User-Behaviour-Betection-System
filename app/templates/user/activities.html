@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}My Work History - Corporate Portal{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-clock-history text-info me-2"></i>My Work & Session History</h4>
+            <p class="text-secondary small mb-0">Recent logins, document views, edits, and downloads.</p>
+        </div>
+    </div>
+
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h6 class="soc-card-title"><i class="bi bi-list-check text-info"></i>Work History ({{ pagination.total }} entries)</h6>
+        </div>
+        <div class="soc-card-body p-0">
+            <div class="table-responsive">
+                <table class="table soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Action</th>
+                            <th>Document / Resource</th>
+                            <th>Details</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for act in activities %}
+                        <tr>
+                            <td class="text-secondary small">{{ act.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td><span class="badge bg-dark border border-secondary text-info">{{ act.activity_type }}</span></td>
+                            <td class="text-white">{{ act.resource_name or '-' }}</td>
+                            <td class="text-secondary small">{{ act.details or '-' }}</td>
+                            <td>
+                                <span class="badge {% if act.login_status == 'SUCCESS' %}bg-success{% elif act.login_status == 'FAILED' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                    {{ act.login_status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-secondary py-4">No work history found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if pagination.pages > 1 %}
+            <div class="p-3 d-flex justify-content-between align-items-center border-top" style="border-color: var(--soc-border) !important;">
+                <span class="text-secondary small">Showing page {{ pagination.page }} of {{ pagination.pages }}</span>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link bg-dark text-info border-secondary" href="{{ url_for('user.activities', page=pagination.prev_num) }}">&laquo; Prev</a></li>
+                        {% endif %}
+                        <li class="page-item active"><span class="page-link bg-info border-info text-dark fw-bold">{{ pagination.page }}</span></li>
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link bg-dark text-info border-secondary" href="{{ url_for('user.activities', page=pagination.next_num) }}">Next &raquo;</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

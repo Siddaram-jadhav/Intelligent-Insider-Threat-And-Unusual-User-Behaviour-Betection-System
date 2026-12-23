@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Forensic Details - #{{ activity.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-file-earmark-medical text-info me-2"></i>Activity Forensic Detail #{{ activity.id }}</h4>
+            <p class="text-secondary small mb-0">In-depth Machine Learning and behavioral decomposition for this event</p>
+        </div>
+        <a href="{{ url_for('activities.index') }}" class="btn btn-sm btn-soc-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Activities
+        </a>
+    </div>
+
+    <div class="row g-3">
+        <!-- Event Telemetry Summary -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-info-circle text-info"></i>Telemetry Record</h6>
+                </div>
+                <div class="soc-card-body">
+                    <table class="table soc-table">
+                        <tbody>
+                            <tr><th class="text-secondary w-25">User</th><td class="text-white fw-bold">{{ activity.user.username }} ({{ activity.user.department }})</td></tr>
+                            <tr><th class="text-secondary">Timestamp</th><td class="text-white">{{ activity.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC') }}</td></tr>
+                            <tr><th class="text-secondary">Activity Type</th><td><span class="badge bg-dark border border-secondary text-info">{{ activity.activity_type }}</span></td></tr>
+                            <tr><th class="text-secondary">Target Resource</th><td class="text-white font-monospace">{{ activity.resource_name or '-' }}</td></tr>
+                            <tr><th class="text-secondary">File / Download Count</th><td class="text-white">{{ activity.file_count }} files / {{ activity.download_count }} downloads</td></tr>
+                            <tr><th class="text-secondary">Login / Access Status</th><td><span class="badge {% if activity.login_status == 'SUCCESS' %}bg-success{% elif activity.login_status == 'FAILED' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ activity.login_status }}</span></td></tr>
+                            <tr><th class="text-secondary">Source IP</th><td class="font-monospace text-white">{{ activity.ip_address }}</td></tr>
+                            <tr><th class="text-secondary">Event Details</th><td class="text-secondary">{{ activity.details or '-' }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Machine Learning & Risk Decomposition -->
+        <div class="col-lg-6">
+            <div class="soc-card h-100">
+                <div class="soc-card-header">
+                    <h6 class="soc-card-title"><i class="bi bi-cpu-fill text-warning"></i>Machine Learning & Risk Analysis</h6>
+                </div>
+                <div class="soc-card-body">
+                    {% if activity.risk_assessment %}
+                    <div class="d-flex align-items-center justify-content-between p-3 rounded mb-3" style="background-color: rgba(255, 255, 255, 0.03); border: 1px solid var(--soc-border);">
+                        <div>
+                            <div class="text-secondary small">Calculated Risk Score</div>
+                            <div class="fs-3 fw-bold text-white">{{ activity.risk_assessment.risk_score|round(1) }} / 100</div>
+                        </div>
+                        <div>
+                            <span class="badge badge-risk-{{ activity.risk_assessment.risk_category|lower }} fs-6 px-3 py-2">
+                                {{ activity.risk_assessment.risk_category }} RISK
+                            </span>
+                        </div>
+                    </div>
+
+                    <h6 class="text-white small fw-bold mb-2">Explainable Risk Reasons:</h6>
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for r in activity.risk_assessment.reasons %}
+                        <li class="list-group-item bg-transparent text-secondary border-secondary-subtle px-0 py-1 small">
+                            <i class="bi bi-arrow-right text-info me-2"></i>{{ r }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+
+                    {% if activity.anomaly_result %}
+                    <h6 class="text-white small fw-bold mb-2">Isolation Forest Statistical Telemetry:</h6>
+                    <div class="p-2 rounded bg-dark border border-secondary mb-3">
+                        <div class="d-flex justify-content-between text-secondary small mb-1">
+                            <span>Statistical Classification:</span>
+                            <span class="fw-bold {% if activity.anomaly_result.is_anomaly %}text-danger{% else %}text-success{% endif %}">
+                                {% if activity.anomaly_result.is_anomaly %}ANOMALOUS OUTLIER (-1){% else %}IN-DISTRIBUTION NORMAL (+1){% endif %}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary small mb-1">
+                            <span>Normalized Anomaly Degree:</span>
+                            <span class="text-white font-monospace">{{ (activity.anomaly_result.anomaly_score * 100)|round(1) }}%</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary small">
+                            <span>Raw Decision Function Value:</span>
+                            <span class="text-white font-monospace">{{ activity.anomaly_result.raw_decision_score|round(4) }}</span>
+                        </div>
+                    </div>
+
+                    <h6 class="text-white small fw-bold mb-1">Extracted ML Feature Vector:</h6>
+                    <div class="soc-code-block">
+                        <pre class="mb-0">{{ activity.anomaly_result.features | tojson(indent=2) }}</pre>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
